@@ -51,6 +51,7 @@ export class Ragdoll {
     const P = this.p, K = 0.26 * this.tono ** 3, w = this.persona.k, F = this.fijo, de = k => F?.some(([i]) => i >= k && i < k + 3), colgado = F?.some(([i]) => i === HI) && F.some(([i]) => i === HD);
     _o.addVectors(P[HI], P[HD]).multiplyScalar(0.5);
     if (colgado && this.peso) { const s = Math.max(0, Math.min(1, (_o.y - this.suelo(_o.x, _o.z, _o.y) - 0.6) / 0.4)); if (s) { _x.subVectors(P[HI], P[HD]).setY(0).normalize(); _y.set(0, 1, 0); _z.crossVectors(_x, _y); this._lleva(CI, 0.085, -HOMBRO, 0, _o, K * s * 0.6); this._lleva(CD, -0.085, -HOMBRO, 0, _o, K * s * 0.6); } }
+    else if (this.peso && F?.some(([i]) => i === CI)) { _c.addVectors(P[CI], P[CD]).multiplyScalar(0.5); const s = Math.max(0, Math.min(1, (_c.y - this.suelo(_c.x, _c.z, _c.y) - 0.35) / 0.3)); if (s) { _x.subVectors(P[CI], P[CD]).setY(0).normalize(); _y.set(0, 1, 0); _z.crossVectors(_x, _y); this._lleva(HI, ANCHO * w, HOMBRO, 0, _c, K * s); this._lleva(HD, -ANCHO * w, HOMBRO, 0, _c, K * s); _o.addVectors(P[HI], P[HD]).multiplyScalar(0.5); } }   // agarrado de la cadera: se sostiene derecho
     _c.addVectors(P[CI], P[CD]).multiplyScalar(0.5); _y.subVectors(_o, _c).normalize(); _x.subVectors(P[HI], P[HD]).add(_p.subVectors(P[CI], P[CD])); _x.addScaledVector(_y, -_x.dot(_y)).normalize(); _z.crossVectors(_x, _y);
     if (!this.suelta && !F?.some(([i]) => i === CA)) this._lleva(CA, 0, CABEZA, 0, _c, Math.min(0.5, K * 1.6));
     for (const [b, m, u, s] of [[BI, PI, 2, 1], [BD, PD, 3, -1]]) {
