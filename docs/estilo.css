@@ -1,0 +1,17 @@
+:root{--oro:#e2b85c;--crema:#f6ecd6;--vino:#7a1026;--noche:#140c10;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--noche);color:var(--crema);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+#mundo{position:fixed;inset:0}#mundo canvas{display:block;outline:none;touch-action:none}
+button,input,select{font:inherit;color:inherit;border-radius:10px;border:1px solid #6d5330;background:#241519;min-height:44px;padding:0 14px}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--oro);background:#3a2026}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff3cf;outline-offset:2px}input{width:100%;background:#0d080a}
+#inicio{position:fixed;left:max(24px,5vw);top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 48px));max-height:calc(100dvh - 32px);overflow:auto;padding:26px;background:rgba(20,12,16,.93);border:1px solid #6d5330;border-radius:18px}
+h1{font:700 40px/1.05 Georgia,serif;color:var(--oro);margin:0 0 8px;text-wrap:balance}.sub{margin:0 0 18px;color:#dccdb0}
+label{display:block;margin:14px 0 5px;font-size:14px;color:#dccdb0}.grande{width:100%;min-height:56px;margin-top:16px;background:var(--oro);color:#1a1014;font-size:18px;border:0}.grande:hover:not(:disabled){background:#f3cf7d}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.fila{display:flex;gap:8px;flex-wrap:wrap}.fila>input,.fila>select{flex:1 1 120px;min-width:0}#codigo{text-transform:uppercase;letter-spacing:.12em}
+.sinlinea .dos,.sinlinea #entrar{display:none}#estado:empty,#merror:empty{display:none}#estado,#merror{color:#ffc2b4;margin:12px 0 0}.listo #carga{display:none}details{margin-top:16px}summary{cursor:pointer;padding:8px 0;font-weight:600}
+.jugando #inicio{display:none}#barra{position:fixed;top:12px;left:12px;gap:8px;display:none}.jugando #barra{display:flex}#vr{display:none}.hayvr #vr{display:block;background:var(--oro);color:#1a1014}
+#pmusica{position:fixed;right:12px;top:12px;margin:0;width:min(350px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:rgba(20,12,16,.93);border:1px solid #6d5330;border-radius:14px;padding:4px 16px}#pmusica[open]{padding-bottom:16px}#pmusica:not([open]){width:auto}#spotify{min-height:152px;margin-bottom:10px}
+#temas{list-style:none;padding:0;margin:12px 0 0}#temas li{display:flex;gap:4px;margin-bottom:4px}#temas button{padding:0 9px;min-height:40px}.tema{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tema[aria-current]{border-color:var(--oro);color:var(--oro)}
+#pista,#aviso{position:fixed;left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:12px;background:rgba(20,12,16,.9);pointer-events:none;opacity:0;transition:opacity .15s;font-weight:600;max-width:90vw;text-align:center}#pista{bottom:26px}#aviso{top:70px;border:1px solid var(--oro)}#pista.ver,#aviso.ver{opacity:1}#aviso.mal{color:#ffc2b4}#aviso.premio{color:#a5efa5;font-size:22px}#aviso.giro{background:#8c0f24;font:700 44px Georgia,serif}
+#rojo{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 160px 50px #7a1fc4}.limpio #barra,.limpio #pmusica,.limpio #pista{display:none!important}
+@media(max-width:760px){#inicio{left:24px;top:64px;transform:none;max-height:calc(100dvh - 88px)}h1{font-size:32px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}

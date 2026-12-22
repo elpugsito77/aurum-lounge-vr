@@ -1,0 +1,33 @@
+// Los otros jugadores (y tú en el espejo): un personaje movido por la cabeza y las dos manos.
+import * as THREE from 'three';
+import { Persona, deAspecto, OJOS } from './personajes.js';
+import { Ragdoll } from './ragdoll.js';
+import { Vaso, Objeto } from './objetos.js';
+import { MUNECA } from './manos.js';
+import { Letrero } from './obra.js';
+import { articulo } from '../comun/tienda.js';
+import { J } from './j.js';
+const V = (...a) => new THREE.Vector3(...a), _q = new THREE.Quaternion(), _v = V(), PIE = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2);
+export const LUGS = ['casino', 'ciudad', 'cafe', 'hotel', 'suite', 'azotea', 'estudio'];
+export function pose(j) { const p = [LUGS.indexOf(j.lugar.id), (j.asiento && !j.asiento.pie ? 1 : 0) + (j.m[0].obj || j.m[0].vaso || j.m[0].lat > 0.5 ? 2 : 0) + (j.m[1].obj || j.m[1].vaso || j.m[1].lat > 0.5 ? 4 : 0)], f = (v, q) => p.push(...v.toArray().map(x => +x.toFixed(3)), ...q.toArray().slice(0, 4).map(x => +x.toFixed(3))); f(j.cabeza(V()), _q.copy(j.rig.quaternion).multiply(j.cam.quaternion)); for (const m of j.m) { if (!j.vr && !j.asiento && !m.obj && !m.vaso && !m.bot && !m.item) { const s = m.i ? 1 : -1, q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), j.yaw); f(V(s * 0.31, -0.74, 0.02).applyQuaternion(q).add(j.cabeza(_v)), q); } else f(m.sosten.getWorldPosition(V()), m.sosten.getWorldQuaternion(new THREE.Quaternion())); } return p; }   // en la compu, las manos libres cuelgan a los lados
+export class Avatar {
+  constructor(id, aspecto, nombre) { this.id = id; this.g = new THREE.Group(); J.escena.add(this.g); this.cabeza = V(0, 1.6, 0); this.qc = new THREE.Quaternion(); this.man = [V(0, 1, 0), V(0, 1, 0)]; this.qm = [new THREE.Quaternion(), new THREE.Quaternion()]; this.giro = 0; this.pos = V(); this.letra = new Letrero(0.75, 0.2, { px: 384 }); if (nombre) this.g.add(this.letra.mesh); this.vestir(aspecto, nombre); }
+  vestir(a, nombre) { const f = JSON.stringify([a, nombre]); if (f === this.f) return; this.f = f; const rag = this.p?.ragdoll; if (rag) return void (this.f = null); this.p?.liberar(); this.p = new Persona(deAspecto(a)); this.g.add(this.p.grupo); this.p.colgar(); this.aura?.removeFromParent(); this.aura = null; if (a.puesto.aura) { this.aura = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 40), new THREE.MeshBasicMaterial({ color: a.puesto.aura === 'a-oro' ? 0xffd45e : 0xff6a7a, transparent: true, opacity: 0.8, toneMapped: false })); this.aura.rotation.x = Math.PI / 2; this.g.add(this.aura); } const ti = a.puesto.titulo && articulo(a.puesto.titulo); if (nombre) this.letra.poner(ti ? [nombre, ti.nombre] : [nombre], { tam: ti ? 0.6 : 0.5 }); }
+  llega(p) { this.meta = p; }
+  ver(L) { return this.L === L && !this.fuera; }
+  aplicar(dt, k = 1) {   // k = qué tan rápido alcanza lo que llegó
+    const p = this.meta; if (!p) return; const f = i => { _v.set(p[i], p[i + 1], p[i + 2]); return _v; }, q = i => _q.set(p[i], p[i + 1], p[i + 2], p[i + 3]); if (this.li !== p[0] || f(2).distanceTo(this.cabeza) > 4) k = 1; this.li = p[0]; this.L = J.lugares[LUGS[p[0]]]; this.cabeza.lerp(f(2), k); this.qc.slerp(q(5), k); for (const h of [0, 1]) { this.man[h].lerp(f(9 + h * 7), k); this.qm[h].slerp(q(12 + h * 7), k); }
+    if (this.p.ragdoll) { this.p.ragdoll.update(dt); return; } const s = p[1] & 1, w = V(0, 0, -1).applyQuaternion(this.qc), yaw = Math.atan2(w.x, w.z), arr = Math.abs(w.y) > 0.93; if (!arr) { const d = Math.atan2(Math.sin(yaw - this.giro), Math.cos(yaw - this.giro)); this.giro += Math.abs(d) > 0.5 ? d * Math.min(1, dt * 7) : d * Math.min(1, dt * 2.5); } const g = this.p.grupo, fx = Math.sin(this.giro), fz = Math.cos(this.giro), incl = Math.max(0, -w.y), hy = Math.max(0.35, this.cabeza.y - OJOS + 0.0); const nx = this.cabeza.x - fx * (0.09 + incl * 0.07), nz = this.cabeza.z - fz * (0.09 + incl * 0.07), dx = nx - this.pos.x, dz = nz - this.pos.z, dist = Math.hypot(dx, dz); this.pos.set(nx, hy, nz); g.position.copy(this.pos); g.rotation.y = this.giro; g.updateMatrixWorld(true);
+    const P = this.p; P.puno.i = !!(p[1] & 2); P.puno.d = !!(p[1] & 4); if (s) { P.sentado = true; for (const [n, x] of [['i', 0.1], ['d', -0.1]]) P.pie[n].set(x, Math.max(-0.44, -hy + 0.04), 0.4); } else { if (P.sentado) P.parar(); const v = Math.min(3, dist / Math.max(dt, 0.004)); this.vel = (this.vel || 0) + (v - (this.vel || 0)) * Math.min(1, dt * 8); if (this.vel > 0.12 && dist < 0.5) { P.ocupada = true; P.caminar(dist, this.vel); } else for (const [n, x] of [['i', 0.09], ['d', -0.09]]) { P.pie[n].x = x; P.pie[n].z *= 0.85; P.pie[n].y = -0.86; } for (const n of ['i', 'd']) P.pie[n].y += 0.9 - hy; }
+    g.getWorldQuaternion(_q).invert(); ['i', 'd'].forEach((n, h) => { const lado = h ? 'right' : 'left'; _v.copy(MUNECA[lado]).applyQuaternion(this.qm[h]).add(this.man[h]); g.worldToLocal(_v); P.mano[n].copy(_v); P.manoMeta[n].copy(_v); (P.giroMano[n] ??= new THREE.Quaternion()).copy(_q).multiply(this.qm[h]); });
+    P.h.cabeza.position.set(0, this.cabeza.y - hy - 0.02, 0.0); P.h.cabeza.quaternion.copy(_q).multiply(this.qc).multiply(GIRO); if (this.hablaT > 0) { this.hablaT -= dt; P.cara(Math.sin(performance.now() / 60) > 0 ? 'susto' : 'feliz'); } else P.cara(this.cara || 'feliz'); P.parpadear(dt); P.acomodar(); if (this.aura) { this.aura.position.set(this.pos.x, 0.12 + Math.sin(performance.now() / 400) * 0.05, this.pos.z); this.aura.rotation.z += dt; }
+    if (this.obj) { this.obj.update(dt); this.obj.grupo.position.copy(this.man[1]); this.obj.grupo.quaternion.copy(this.qm[1]).multiply(PIE); } if (this.vaso) { const h = this.obj ? 0 : 1; this.vaso.grupo.position.copy(this.man[h]); this.vaso.grupo.quaternion.copy(this.qm[h]).multiply(PIE); } this.letra.mesh.position.set(this.cabeza.x, this.cabeza.y + 0.36, this.cabeza.z);
+  }
+  manoMundo(k) { return this.man[k === 'i' ? 0 : 1]; }
+  objeto(o) { this.obj?.grupo.removeFromParent(); this.obj = o ? new Objeto(o) : null; if (this.obj) this.g.add(this.obj.grupo); }
+  bebida(b) { if (b === this.b) return; this.b = b; this.vaso?.grupo.removeFromParent(); this.vaso = b == null ? null : new Vaso(b); if (this.vaso) this.g.add(this.vaso.grupo); }
+  cae(v) { if (this.p.ragdoll) return; const L = this.L; this.p.cara('ko'); new Ragdoll(this.p, { cajas: c => J.cajas(L).filter(k => c.x > k.x0 - 1.4 && c.x < k.x1 + 1.4 && c.z > k.z0 - 1.4 && c.z < k.z1 + 1.4) }).empujar(V(...(v || [0, 2, 0]))); J.fx.pintura(this.cabeza, null, 14); if (Math.random() < 0.6) this.p.ragdoll.desprender(2 + Math.floor(Math.random() * 4)); }
+  revive() { this.p.ragdoll?.quitar(); }
+  quitar() { this.p.liberar(); this.g.removeFromParent(); }
+}
+const GIRO = new THREE.Quaternion(0, 1, 0, 0);

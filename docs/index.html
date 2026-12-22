@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aurum Lounge VR</title>
+<meta name="description" content="Casino de juego en realidad virtual con mini ciudad, café, hotel y estudio de escenarios. Sin dinero real.">
+<meta name="theme-color" content="#140c10"><link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="mundo"></div><div id="rojo" aria-hidden="true"></div><div id="pista" aria-hidden="true"></div><div id="aviso" role="status"></div>
+<div id="barra"><button id="menu" type="button">Menú</button><button id="vr" type="button">Entrar en VR</button></div>
+<main id="inicio">
+  <h1>Aurum Lounge</h1>
+  <p class="sub">Casino, ciudad y estudio ragdoll en realidad virtual. Todo con dinero de juego.</p>
+  <p id="carga">Abriendo el casino…</p>
+  <label for="nombre">Tu nombre</label><input id="nombre" maxlength="18" autocomplete="nickname" placeholder="Invitado">
+  <button id="solo" class="grande" type="button" data-jugar disabled>Jugar sin conexión</button>
+  <div class="dos"><button id="linea" type="button" data-jugar disabled>Sala pública</button><button id="privada" type="button" data-jugar disabled>Crear sala privada</button></div>
+  <form id="entrar"><label for="codigo">Código de sala</label><div class="fila"><input id="codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-jugar disabled>Entrar</button></div></form>
+  <p id="estado" role="status"></p>
+  <details><summary>Cómo se juega</summary><p><b>En los lentes:</b> palanca izquierda camina, derecha gira. Gatillo elige o dispara, lateral agarra. X o Y abre el menú, B te levanta, A saca tu objeto.</p><p><b>En la compu:</b> WASD camina, arrastra para mirar, clic elige. Tab abre el menú, F te levanta, G agarra, 1 a 5 sacan objetos, C cambia la cámara.</p></details>
+</main>
+<details id="pmusica"><summary>Mi música</summary>
+  <div id="spotify"></div>
+  <div class="fila"><button id="mtocar" type="button">Tocar</button><button id="msig" type="button">Siguiente</button><button id="msesion" type="button">Iniciar sesión</button></div>
+  <form id="magregar"><label for="mlink">Link de canción o playlist</label><div class="fila"><input id="mlink" type="url" placeholder="https://open.spotify.com/…"><button>Agregar</button></div></form>
+  <p id="merror" role="status"></p>
+  <label for="listas">Lista</label><div class="fila"><select id="listas"></select><button id="mnueva" type="button">Nueva</button><button id="mnombre" type="button">Renombrar</button><button id="mborrar" type="button">Borrar</button></div>
+  <ol id="temas"></ol><p id="mvacia"></p>
+</details>
+<script type="module" src="js/main.js"></script>
+</body></html>

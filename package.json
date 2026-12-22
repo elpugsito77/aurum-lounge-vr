@@ -1,0 +1,13 @@
+{
+  "name": "aurum-lounge-vr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Casino social en realidad virtual (WebXR) con salas en línea. Todo el dinero es de juego.",
+  "scripts": {
+    "start": "node servidor/node.js",
+    "test": "node --test",
+    "publicar-servidor": "wrangler deploy"
+  },
+  "devDependencies": { "ws": "^8.18.0" }
+}

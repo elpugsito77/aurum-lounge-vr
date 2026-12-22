@@ -1,0 +1,78 @@
+// Manos con 25 articulaciones. Se doblan con los botones del control o siguen tus dedos si usas las manos sin control.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Obra, mate } from './obra.js';
+
+const DEDOS = ['index', 'middle', 'ring', 'pinky'], TRAMOS = ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
+// Cada postura: [pulgar, índice, medio, anular, meñique]; en grados: [base, medio, punta, abrir hacia el lado]
+export const POSTURAS = {
+  relajada: [[8, 12, 12, 0], [14, 20, 12, 2], [20, 26, 14, 0], [24, 30, 16, -2], [26, 32, 18, -5]],
+  abierta: [[-12, -4, 0, -10], [-4, 2, 2, 7], [-5, 2, 2, 1], [-4, 3, 2, -5], [-2, 4, 3, -12]],
+  puno: [[34, 38, 42, 12], [78, 98, 58, 0], [82, 102, 60, 0], [82, 102, 60, 0], [80, 100, 58, 0]],
+  apuntar: [[34, 40, 44, 12], [2, 3, 3, 0], [80, 100, 58, 0], [82, 102, 60, 0], [80, 100, 58, 0]],
+  pinza: [[26, 16, 22, 14], [48, 44, 26, 0], [54, 50, 26, 0], [58, 62, 32, 0], [58, 66, 34, 0]],
+  vaso: [[10, 10, 16, 2], [40, 38, 24, 2], [44, 42, 26, 0], [46, 46, 28, -1], [46, 50, 30, -3]],
+  arma: [[26, 24, 30, 6], [22, 30, 16, 0], [64, 82, 46, 0], [66, 86, 48, 0], [66, 86, 48, 0]],
+  gatillo: [[26, 24, 30, 6], [34, 56, 34, 0], [64, 82, 46, 0], [66, 86, 48, 0], [66, 86, 48, 0]],
+};
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _r = Math.PI / 180;
+let plantillas = null;
+export function cargarManos() {
+  const l = new GLTFLoader();
+  return plantillas ??= Promise.all(['left', 'right'].map(h => l.loadAsync(new URL(`../modelos/mano-${h}.glb`, import.meta.url).href).then(g => g.scene))).then(([left, right]) => ({ left, right }));
+}
+
+export class Mano {
+  constructor(escena, lado, material) {
+    this.lado = lado; this.s = lado === 'left' ? -1 : 1; this.grupo = new THREE.Group();
+    const orig = escena.getObjectByProperty('isSkinnedMesh', true), huesos = orig.skeleton.bones.map(b => { const n = new THREE.Bone(); n.name = b.name; n.position.copy(b.position); n.quaternion.copy(b.quaternion); this.grupo.add(n); return n; });
+    this.malla = new THREE.SkinnedMesh(orig.geometry, material); this.malla.frustumCulled = false; this.grupo.add(this.malla); this.malla.bind(new THREE.Skeleton(huesos, orig.skeleton.boneInverses), orig.bindMatrix);
+    this.h = Object.fromEntries(huesos.map(b => [b.name, b])); this.rep = Object.fromEntries(huesos.map(b => [b.name, { p: b.position.clone(), q: b.quaternion.clone() }]));
+    // cadenas: cada articulación guardada respecto a la anterior, para doblar todo el dedo
+    this.cadenas = [['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'], ...DEDOS.map(d => TRAMOS.map(t => `${d}-finger-${t}`))].map(ns => ns.map((n, i) => {
+      const a = this.rep[n], base = i ? this.rep[ns[i - 1]] : null; if (!base) return { n, p: a.p, q: a.q }; const inv = base.q.clone().invert(); return { n, p: a.p.clone().sub(base.p).applyQuaternion(inv), q: inv.multiply(a.q) };
+    }));
+    this.v = POSTURAS.relajada.map(d => [...d]); this.meta = POSTURAS.relajada; this.aplicar();
+  }
+  postura(a, b, k = 0) { this.meta = b && k > 0 ? POSTURAS[a].map((d, i) => d.map((x, j) => x + (POSTURAS[b][i][j] - x) * k)) : POSTURAS[a]; }
+  // Dedos por separado según el control: gatillo = índice, lateral = los otros tres, pulgar apoyado en la palanca
+  control(gatillo, lateral, pulgar) {
+    const P = POSTURAS, mz = (x, y, k) => x.map((v, i) => v + (y[i] - v) * k); const b = lateral > 0.5 && gatillo < 0.15 ? P.apuntar[1] : P.relajada[1];
+    this.meta = [mz(mz(P.abierta[0], P.relajada[0], pulgar ? 1 : 0.55), P.puno[0], lateral * (pulgar ? 1 : 0.2)), mz(b, P.puno[1], gatillo), ...[2, 3, 4].map(i => mz(P.relajada[i], P.puno[i], lateral))];
+  }
+  update(dt) { const k = 1 - Math.exp(-dt * 20); let c = 0; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const d = this.meta[i][j] - this.v[i][j]; c += Math.abs(d); this.v[i][j] += d * k; } if (c > 0.05 || this.seguia) { this.seguia = false; this.aplicar(); } }
+  aplicar() {
+    this.cadenas.forEach((c, i) => {
+      const [a, b, p, lado] = this.v[i], ang = [a, b, p, 0]; let ant = null;
+      c.forEach((x, j) => {
+        const h = this.h[x.n]; if (ant) { h.position.copy(x.p).applyQuaternion(ant.quaternion).add(ant.position); h.quaternion.copy(ant.quaternion).multiply(x.q); } else { h.position.copy(x.p); h.quaternion.copy(x.q); }
+        if (i === 0) _e.set(-ang[j] * _r * 0.85, j === 0 ? this.s * (lado + a * 0.6) * _r : 0, 0); else _e.set(-ang[j] * _r, j === 0 ? this.s * lado * _r : 0, 0);
+        h.quaternion.multiply(_q.setFromEuler(_e)); ant = h;
+      });
+    });
+  }
+  seguir(articulaciones) {   // manos sin control: XRHand mueve cada hueso (grupo en el origen del espacio de referencia)
+    for (const n in this.h) { const j = articulaciones[n]; if (j) { this.h[n].position.copy(j.position); this.h[n].quaternion.copy(j.quaternion); } } this.seguia = true;
+  }
+  // Mano congelada en una postura, con la muñeca en el origen, para los personajes
+  static hornear(escena, lado, postura) {
+    const m = new Mano(escena, lado, new THREE.MeshBasicMaterial()); m.v = POSTURAS[postura].map(d => [...d]); m.aplicar(); m.grupo.updateMatrixWorld(true); m.malla.skeleton.update();
+    const g = new THREE.BufferGeometry(), p = m.malla.geometry.attributes.position, a = new Float32Array(p.count * 3), v = new THREE.Vector3(), w = m.rep.wrist.p; for (let i = 0; i < p.count; i++) { m.malla.applyBoneTransform(i, v.fromBufferAttribute(p, i)); a.set([v.x - w.x, v.y - w.y, v.z - w.z], i * 3); }
+    g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setIndex(m.malla.geometry.index.clone()); g.computeVertexNormals(); return g;
+  }
+}
+export const MUNECA = { left: new THREE.Vector3(-0.039, 0.056, 0.009), right: new THREE.Vector3(0.039, 0.056, 0.009) };
+
+// Puño de la ropa, reloj… lo que rodea la muñeca en primera persona
+export function manga(lado, { ropa = 0x202226, camisa = 0xf2f0ea, reloj = null, corta = false, piel = 0xeab68f } = {}) {
+  const o = new Obra(), s = lado === 'left' ? -1 : 1, x = 0.036 * s, z = 0.006;
+  const tubo = (y0, y1, r0, r1, c) => o.pon(new THREE.CylinderGeometry(r1, r0, y1 - y0, 28, 1, true), c, x, (y0 + y1) / 2, z, 0, 0, 0, 0.8, 1, 1.12);
+  if (corta) tubo(0.066, 0.21, 0.0275, 0.037, piel);
+  else {
+    o.pon(new THREE.TorusGeometry(0.0315, 0.0035, 8, 32), camisa, x, 0.071, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1); tubo(0.071, 0.095, 0.034, 0.035, camisa);
+    o.pon(new THREE.TorusGeometry(0.038, 0.0042, 8, 32), ropa, x, 0.088, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1); tubo(0.088, 0.205, 0.0415, 0.047, ropa); for (let i = 0; i < 3; i++) o.bola(0.0042, 0xd9b463, x + 0.012 * s, 0.1 + i * 0.012, z + 0.0445, 1, 1, 0.6);
+  }
+  if (reloj) { const y = corta ? 0.082 : 0.0665, r = corta ? 0.031 : 0.034; o.pon(new THREE.TorusGeometry(r, 0.0042, 8, 36), reloj, x, y, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1.9); o.cil(0.0165, 0.0165, 0.009, reloj, x + s * (r * 0.82 + 0.003), y, z, 0, 0, Math.PI / 2, 28); o.cil(0.0135, 0.0135, 0.0095, 0x10141c, x + s * (r * 0.82 + 0.0035), y, z, 0, 0, Math.PI / 2, 28); o.caja(0.001, 0.009, 0.0012, 0xffffff, x + s * (r * 0.82 + 0.009), y + 0.004, z); o.caja(0.001, 0.0012, 0.007, 0xffffff, x + s * (r * 0.82 + 0.009), y, z + 0.003); }
+  return o.malla(mate({ roughness: 0.6, side: THREE.DoubleSide }));
+}
+export const materialPiel = color => new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xff7755), 0.35) });
