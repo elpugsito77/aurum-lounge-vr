@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Obra, mate } from './obra.js';
+import { TINTE } from './efectos.js';
 
 const DEDOS = ['index', 'middle', 'ring', 'pinky'], TRAMOS = ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
 // Cada postura: [pulgar, índice, medio, anular, meñique]; en grados: [base, medio, punta, abrir hacia el lado]
@@ -79,5 +80,18 @@ export function manga(lado, { ropa = 0x202226, camisa = 0xf2f0ea, reloj = null, 
   }
   if (reloj) { const y = corta ? 0.082 : 0.0665, r = corta ? 0.031 : 0.034; o.pon(new THREE.TorusGeometry(r, 0.0042, 8, 36), reloj, x, y, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1.9); o.cil(0.0165, 0.0165, 0.009, reloj, x + s * (r * 0.82 + 0.003), y, z, 0, 0, Math.PI / 2, 28); o.cil(0.0135, 0.0135, 0.0095, 0x10141c, x + s * (r * 0.82 + 0.0035), y, z, 0, 0, Math.PI / 2, 28); o.caja(0.001, 0.009, 0.0012, 0xffffff, x + s * (r * 0.82 + 0.009), y + 0.004, z); o.caja(0.001, 0.0012, 0.007, 0xffffff, x + s * (r * 0.82 + 0.009), y, z + 0.003); }
   return o.malla(mate({ roughness: 0.6, side: THREE.DoubleSide }));
+}
+// La sangre se queda pegada a la mano y a la manga: u.value va de 0 (limpia) a 1 (empapada); empieza por los dedos
+export function ensucia(mat, u) {
+  mat.onBeforeCompile = s => {
+    s.uniforms.uSuc = u; s.uniforms.uCar = TINTE.carne; s.uniforms.uBor = TINTE.borde;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSuc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuc = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vSuc; uniform float uSuc; uniform vec3 uCar, uBor;
+float azS(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float ruS(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(azS(i), azS(i + vec3(1, 0, 0)), f.x), mix(azS(i + vec3(0, 1, 0)), azS(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(azS(i + vec3(0, 0, 1)), azS(i + vec3(1, 0, 1)), f.x), mix(azS(i + vec3(0, 1, 1)), azS(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+float gSuc = 0.0;`).replace('#include <color_fragment>', `#include <color_fragment>
+if (uSuc > 0.004) { float n = ruS(vSuc * 62.0) * 0.62 + ruS(vSuc * 170.0) * 0.38, c = uSuc * 0.86 - max(0.0, vSuc.y + 0.02) * 2.4; gSuc = smoothstep(1.0 - c, 1.05 - c, n * 0.8 + 0.18); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBor, uCar, smoothstep(0.35, 0.7, ruS(vSuc * 95.0 + 7.0))) * 0.85, gSuc * 0.96); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, gSuc);');
+  }; mat.customProgramCacheKey = () => 'sucia'; return mat;
 }
 export const materialPiel = color => new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xff7755), 0.35) });
