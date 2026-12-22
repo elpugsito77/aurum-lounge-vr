@@ -42,6 +42,7 @@ export class Mano {
   }
   update(dt) { const k = 1 - Math.exp(-dt * 20); let c = 0; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const d = this.meta[i][j] - this.v[i][j]; c += Math.abs(d); this.v[i][j] += d * k; } if (c > 0.05 || this.seguia) { this.seguia = false; this.aplicar(); } }
   aplicar() {
+    for (const n in this.h) { this.h[n].position.copy(this.rep[n].p); this.h[n].quaternion.copy(this.rep[n].q); }   // si venía siguiendo tus dedos, muñeca y palma regresan con el resto
     this.cadenas.forEach((c, i) => {
       const [a, b, p, lado] = this.v[i], ang = [a, b, p, 0]; let ant = null;
       c.forEach((x, j) => {
@@ -52,8 +53,12 @@ export class Mano {
     });
   }
   seguir(articulaciones) {   // manos sin control: XRHand mueve cada hueso (grupo en el origen del espacio de referencia)
-    for (const n in this.h) { const j = articulaciones[n]; if (j) { this.h[n].position.copy(j.position); this.h[n].quaternion.copy(j.quaternion); } } this.seguia = true;
+    const w = articulaciones.wrist, W = this.h.wrist, R = this.rep.wrist; if (!w) return; W.position.copy(w.position); W.quaternion.copy(w.quaternion); const inv = _q.copy(R.q).invert(); this.seguia = true;
+    for (const n in this.h) if (n.endsWith('metacarpal')) { const j = articulaciones[n]; this.h[n].position.copy(this.rep[n].p).sub(R.p).applyQuaternion(inv).applyQuaternion(W.quaternion).add(W.position); if (j) this.h[n].quaternion.copy(j.quaternion); }
+    // de tus dedos se toma solo el giro: el largo es siempre el de la mano dibujada, así no se estira
+    for (const [i, c] of this.cadenas.entries()) { let ant = i ? this.h[`${DEDOS[i - 1]}-finger-metacarpal`] : null; for (const x of c) { const h = this.h[x.n], j = articulaciones[x.n]; if (ant) h.position.copy(this.largo(ant.name, x.n)).applyQuaternion(ant.quaternion).add(ant.position); if (j) h.quaternion.copy(j.quaternion); ant = h; } }
   }
+  largo(a, b) { return (this.largos ??= {})[b] ??= this.rep[b].p.clone().sub(this.rep[a].p).applyQuaternion(this.rep[a].q.clone().invert()); }
   // Mano congelada en una postura, con la muñeca en el origen, para los personajes
   static hornear(escena, lado, postura) {
     const m = new Mano(escena, lado, new THREE.MeshBasicMaterial()); m.v = POSTURAS[postura].map(d => [...d]); m.aplicar(); m.grupo.updateMatrixWorld(true); m.malla.skeleton.update();
@@ -67,10 +72,10 @@ export const MUNECA = { left: new THREE.Vector3(-0.039, 0.056, 0.009), right: ne
 export function manga(lado, { ropa = 0x202226, camisa = 0xf2f0ea, reloj = null, corta = false, piel = 0xeab68f } = {}) {
   const o = new Obra(), s = lado === 'left' ? -1 : 1, x = 0.036 * s, z = 0.006;
   const tubo = (y0, y1, r0, r1, c) => o.pon(new THREE.CylinderGeometry(r1, r0, y1 - y0, 28, 1, true), c, x, (y0 + y1) / 2, z, 0, 0, 0, 0.8, 1, 1.12);
-  if (corta) tubo(0.066, 0.21, 0.0275, 0.037, piel);
+  if (corta) { tubo(0.066, 0.21, 0.0275, 0.037, piel); o.bola(0.037, piel, x, 0.21, z, 0.8, 0.45, 1.12); }
   else {
     o.pon(new THREE.TorusGeometry(0.0315, 0.0035, 8, 32), camisa, x, 0.071, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1); tubo(0.071, 0.095, 0.034, 0.035, camisa);
-    o.pon(new THREE.TorusGeometry(0.038, 0.0042, 8, 32), ropa, x, 0.088, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1); tubo(0.088, 0.205, 0.0415, 0.047, ropa); for (let i = 0; i < 3; i++) o.bola(0.0042, 0xd9b463, x + 0.012 * s, 0.1 + i * 0.012, z + 0.0445, 1, 1, 0.6);
+    o.pon(new THREE.TorusGeometry(0.038, 0.0042, 8, 32), ropa, x, 0.088, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1); tubo(0.088, 0.205, 0.0415, 0.047, ropa); o.bola(0.047, ropa, x, 0.205, z, 0.8, 0.45, 1.12); for (let i = 0; i < 3; i++) o.bola(0.0042, 0xd9b463, x + 0.012 * s, 0.1 + i * 0.012, z + 0.0445, 1, 1, 0.6);
   }
   if (reloj) { const y = corta ? 0.082 : 0.0665, r = corta ? 0.031 : 0.034; o.pon(new THREE.TorusGeometry(r, 0.0042, 8, 36), reloj, x, y, z, Math.PI / 2, 0, 0, 0.82, 1.14, 1.9); o.cil(0.0165, 0.0165, 0.009, reloj, x + s * (r * 0.82 + 0.003), y, z, 0, 0, Math.PI / 2, 28); o.cil(0.0135, 0.0135, 0.0095, 0x10141c, x + s * (r * 0.82 + 0.0035), y, z, 0, 0, Math.PI / 2, 28); o.caja(0.001, 0.009, 0.0012, 0xffffff, x + s * (r * 0.82 + 0.009), y + 0.004, z); o.caja(0.001, 0.0012, 0.007, 0xffffff, x + s * (r * 0.82 + 0.009), y, z + 0.003); }
   return o.malla(mate({ roughness: 0.6, side: THREE.DoubleSide }));

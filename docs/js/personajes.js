@@ -21,6 +21,8 @@ function cabeza(o) {
     bola(b, 0.02, 0xe58a78, s * 0.072, -0.032, 0.09, 1, 0.6, 0.3);
   }
   bola(b, 0.02, o.piel, 0, -0.018, 0.128, 0.85, 0.95, 1);
+  if (o.heroe) b.pon(new THREE.SphereGeometry(0.1285, 24, 12), o.heroe === 'titan' ? 0x17181f : 0x35e0ff, 0, 0.02, 0.0005, 0, 0, 0, 0.945, 0.3, 0.965);   // antifaz
+  if (o.heroe === 'centella') { b.pon(new THREE.SphereGeometry(0.134, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), o.ropa, 0, 0.018, -0.012, -0.42, 0, 0, 0.98, 1.1, 1.02); for (const s of [-1, 1]) { b.caja(0.012, 0.07, 0.03, o.brillo, s * 0.134, 0.035, -0.02, -0.5); b.caja(0.012, 0.055, 0.02, o.brillo, s * 0.137, 0.085, -0.055, -0.9); } }
   if (o.barba) b.pon(new THREE.SphereGeometry(0.1, 16, 12), pelo, 0, -0.082, 0.02, 0, 0, 0, 0.95, 0.6, 0.88);
   const casco = (r, y = 0.022, z = -0.018, corte = 0.52) => b.pon(new THREE.SphereGeometry(r, 20, 12, 0, Math.PI * 2, 0, Math.PI * corte), pelo, 0, y, z, -0.32, 0, 0, 0.98, 1.1, 1.02);
   if (o.pelo === 0) casco(0.138);
@@ -54,6 +56,11 @@ function torso(o) {
     if (!o.chaleco) for (const s of [-1, 1]) b.caja(0.03, 0.2, 0.012, t === 'esmoquin' ? 0x0c0c0f : new THREE.Color(R).multiplyScalar(0.72).getHex(), s * 0.052, 0.375, 0.118, -0.12, 0, -s * 0.27);
     for (let i = 0; i < 2; i++) bola(b, 0.009, 0xd9b463, 0, 0.12 + i * 0.075, 0.108);
   }
+  if (o.heroe) {   // cinturón, emblema y hombreras
+    const g = o.brillo; b.cil(0.158, 0.156, 0.035, g, 0, 0.03, 0, 0, 0, 0, 24); b.cil(0.026, 0.026, 0.02, 0xf4fbff, 0, 0.03, 0.155, Math.PI / 2, 0, 0, 6);
+    if (o.heroe === 'centella') { b.cil(0.06, 0.06, 0.012, 0xf4fbff, 0, 0.36, 0.128, Math.PI / 2 - 0.1, 0, 0, 24); b.caja(0.022, 0.062, 0.016, g, 0.008, 0.385, 0.131, -0.1, 0, -0.5); b.caja(0.022, 0.062, 0.016, g, -0.008, 0.336, 0.136, -0.1, 0, -0.5); for (const s of [-1, 1]) b.caja(0.014, 0.17, 0.01, g, s * 0.1, 0.24, 0.098, 0, 0, s * 0.35); }
+    else { b.caja(0.075, 0.075, 0.014, g, 0, 0.36, 0.128, -0.1, 0, Math.PI / 4); b.caja(0.044, 0.044, 0.02, 0x8f1230, 0, 0.36, 0.13, -0.1, 0, Math.PI / 4); for (const s of [-1, 1]) { b.caja(0.1, 0.012, 0.01, g, s * 0.085, 0.385, 0.112, -0.1, s * 0.35, s * 0.35); bola(b, 0.066, g, s * (ANCHO * k - 0.002), HOMBRO + 0.012, 0, 1, 0.75, 1.05); } }
+  }
   if (o.delantal) { b.suave(0.24, 0.42, 0.02, 0.01, o.delantal, 0, 0.12, 0.112, -0.04); b.suave(0.25, 0.2, 0.02, 0.01, o.delantal, 0, -0.13, 0.13, 0.05); }
   const c = o.puesto?.cuello; if (c) for (let i = 0; i <= 14; i++) { const a = (i / 14 - 0.5) * 2.9; bola(b, c === 'perlas' ? 0.0105 : 0.0085, c === 'perlas' ? 0xf6efe4 : 0xe2b33c, Math.sin(a) * 0.078, 0.5 - Math.cos(a) * 0.055, 0.045 + Math.cos(a) * 0.085); } if (c === 'collar') b.cil(0.024, 0.024, 0.006, 0xe2b33c, 0, 0.415, 0.136, Math.PI / 2 - 0.1);
   return b.geo();
@@ -71,10 +78,11 @@ const boca = (tipo, o) => { const b = new Obra(), c = o.mujer ? 0xb8434a : 0x7d3
 let manosHorneadas = null;
 export function prepararPersonajes(plantillas) { manosHorneadas = {}; for (const [k, l] of [['I', 'left'], ['D', 'right']]) for (const [n, p] of [['mano', 'relajada'], ['puno', 'arma']]) { let g = Mano.hornear(plantillas[l], l, p); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-4); g = new SimplifyModifier().modify(g, Math.floor(g.attributes.position.count * 0.8)); g.computeVertexNormals(); manosHorneadas[n + k] = g; } }
 
+const HEROES = { centella: { estilo: 4, ropa: 0x2a1c5e, manga: 0x2a1c5e, pantalon: 0x231750, zapato: 0x35e0ff, colorMano: 0x35e0ff, pelo: 6, brillo: 0x35e0ff, mangaCorta: false, barba: false }, titan: { estilo: 4, ropa: 0x17181f, manga: 0x17181f, pantalon: 0x17181f, zapato: 0xd9a93a, colorMano: 0xd9a93a, brillo: 0xe2b33c, mangaCorta: false } };
 const TRAJES = { esmoquin: { estilo: 2, ropa: 0x17181c, pantalon: 0x17181c }, vino: { estilo: 2, ropa: 0x6d1226, pantalon: 0x1a1a1e }, gala: { estilo: 3, ropa: 0x7a1030 }, dorado: { estilo: 2, ropa: 0xd8a93a, pantalon: 0xb88a28 } };
 const GUANTES = { 'g-negro': 0x1b1c20, 'g-blanco': 0xf4f2ec, 'g-dorado': 0xdcae3e };
 export function vestir(o) {   // de lo que guarda el servidor a colores y formas
-  const r = { mujer: false, piel: PIELES[1][1], pelo: 0, colorPelo: COLORES_PELO[1][1], estilo: 0, ropa: 0x2f5a9e, pantalon: 0x2b3140, puesto: {}, ...o }; Object.assign(r, TRAJES[r.puesto?.traje]);
+  const r = { mujer: false, piel: PIELES[1][1], pelo: 0, colorPelo: COLORES_PELO[1][1], estilo: 0, ropa: 0x2f5a9e, pantalon: 0x2b3140, puesto: {}, ...o }; Object.assign(r, TRAJES[r.puesto?.traje]); if (HEROES[r.heroe]) { Object.assign(r, HEROES[r.heroe]); r.puesto = {}; }
   r.mangaCorta = r.mangaCorta ?? (r.estilo === 0 || r.estilo === 3); r.colorMano = GUANTES[r.puesto?.guantes] ?? r.colorMano ?? r.piel; return r;
 }
 export const deAspecto = a => vestir({ ...a, piel: PIELES[a.piel][1], colorPelo: COLORES_PELO[a.colorPelo][1], ropa: COLORES_ROPA[a.ropa][1] });

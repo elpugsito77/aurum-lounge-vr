@@ -138,7 +138,7 @@ export class Casino {
     else if (typeof m.j === 'string') { const q = s.jugadores.get(m.j); if (q && q !== j && !q.muerto && t - (q.armado || -1e9) < 60000) { q.vida = (q.vida ?? 100) - dano; q.golpe = t; Object.assign(o, { j: q.id, k: pieza }); this.a(q, { t: 'vida', v: Math.max(0, q.vida) }); if (q.vida <= 0) { this.muere(q, m.d.map(x => x * 4)); o.cae = true; } } }   // solo se le puede tirar a quien también anda armado
     s.todos(o, j);if (o.cae) this.a(j, { ...o, mio: true });
   }
-  tumbar(s, n, b) { b.vida = 0; b.cae = this.ahora() + 22000; b.mano = null; b.sigue = null; }
+  tumbar(s, n, b) { b.vida = 0; b.cae = 1e15; b.mano = null; b.sigue = null; }
   muere(j, v) { if (j.muerto) return; j.muerto = this.ahora() + 5000; if (j.sala) j.sala.todos({ t: 'muerte', id: j.id, v }); }
   m_golpe(j, m) {   // un carro, una caída o un aventón: { n: bot } o a ti mismo
     const s = j.sala; if (!s) return; const v = Array.isArray(m.v) && m.v.length === 3 && m.v.every(x => Number.isFinite(x)) ? m.v.map(x => Math.max(-25, Math.min(25, x))) : [0, 3, 0];
@@ -150,6 +150,7 @@ export class Casino {
     else if (m.op === 'sigue') { if (b.sigue && b.sigue !== j.id && s.jugadores.has(b.sigue)) return 'Ya anda con otra persona'; b.sigue = j.id; } else if (m.op === 'deja') { if (b.sigue === j.id) b.sigue = null; } else return;
     s.todos({ t: 'npc', n: m.n, sigue: b.sigue, mano: b.mano, de: j.id });
   }
+  m_npcs(j) { const s = j.sala; if (!s) return; s.npcs.clear(); s.todos({ t: 'npcs' }); }   // los caídos se quedan hasta que alguien los reinicia
   m_subir(j, m) {
     const c = j.sala?.carros[m.c]; if (!c || ![0, 1].includes(m.i)) return; if (c.asientos[m.i] && c.asientos[m.i] !== j.id) return 'Ese asiento está ocupado'; this.bajar(j, true); c.asientos[m.i] = j.id; this.carro(j.sala, m.c);
   }
