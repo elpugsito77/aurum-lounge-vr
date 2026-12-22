@@ -21,7 +21,7 @@ export class Cinturon {
   olvida(o) { o.jala = null; for (const m of this.j.m) { if (m.tira?.o === o) m.tira = null; if (m.apoya === o) m.apoya = null; } }
   toma(m, p) {   // ¿qué agarró esta mano?
     const j = this.j, otra = j.m[1 - m.i], o = this.arma(m), l = []; const ve = (n, r, x, f) => { if (x) { const d = x.distanceTo(p) / r; if (d < 1) l.push([d, f]); } };
-    if (o) {
+    if (o?.tambor) ve('t', 0.11, o.grupo.localToWorld(V(0, 0.044, -0.042)), () => this.tambor(o, m)); else if (o) {
       if (o.lleno) ve('c', 0.1, o.punto('cargador', V()), () => { o.sacaCargador(); J.audio.efecto('cargador', p); this.dar(m, o.tipo); });
       ve('s', 0.1, o.punto('corredera', V()), () => { m.tira = { o, z: o.grupo.worldToLocal(p.clone()).z - o.corr * o.f.carrera, max: 0 }; if (o.tipo === 'escopeta') m.apoya = o; J.vibrar(m, 0.3, 25); }); if (o.tipo === 'ak') ve('a', 0.13, o.punto('apoyo', V()), () => { m.apoya = o; J.vibrar(m, 0.3, 25); });
     }
@@ -35,8 +35,12 @@ export class Cinturon {
   }
   monta(o, m) { const tenia = o.monta(); J.audio.efecto('corredera', o.grupo.getWorldPosition(V())); J.vibrar(m, 0.6, 40); if (tenia) J.fx.chispas(o.punto('corredera', V()), 1, 0xe0b040, 1.6); }
   tira(o) { const c = o.sacaCargador(); if (!c) return; J.audio.efecto('cargador', c.p); J.sueltas.agregar('cargador:' + o.tipo, this.j.lugar, c.p, c.q, V(0, -1.6, 0).applyQuaternion(c.q), V(Math.random() * 3, 0, Math.random() * 3)); }
-  boton(m) { const o = m.obj; if (o.lleno && o.mcarg) this.tira(o); else if (o.traba) this.monta(o, m); }   // B: tira el cargador
-  recarga(m) { const o = m.obj; if (o.anim || !o.f.toma) return; o.anim = { t: 0, que: 'recarga', tira: () => this.tira(o), suena: n => J.audio.efecto(n) }; }
+  bala(o, pon) {   // revólver: una bala afuera o adentro
+    if (o.anim) return; const p = o.grupo.localToWorld(V(0, 0.044, 0)); if (pon ? !o.ponBala() : !o.quitaBala()) { J.decir(pon ? 'El tambor está lleno' : 'El tambor está vacío'); return; } J.audio.efecto(pon ? 'cargador' : 'vacio', p); if (!pon) J.fx.chispas(p, 1, 0xe0a83a, 0.9); J.decir(o.balas === 1 ? 'Queda 1 bala' : o.balas + ' balas');
+  }
+  tambor(o, m) { if (o.gv > 4) return; o.gira(); J.audio.efecto('tambor', o.grupo.getWorldPosition(V())); if (m) J.vibrar(m, 0.5, 200); }
+  boton(m) { const o = m.obj; if (o.tambor) return this.bala(o); if (o.lleno && o.mcarg) this.tira(o); else if (o.traba) this.monta(o, m); }   // B: tira el cargador
+  recarga(m) { const o = m.obj; if (o.tambor) return this.bala(o, true); if (o.anim || !o.f.toma) return; o.anim = { t: 0, que: 'recarga', tira: () => this.tira(o), suena: n => J.audio.efecto(n) }; }
   inspecciona(m) { const o = m.obj; if (o?.arma && !o.anim) o.anim = { t: 0, que: 'ver' }; }
   update() {
     const j = this.j, c = j.cabeza(V()), a = j.vr ? j.mirando() : j.yaw; if (this.giro == null) this.giro = a; const d = dif(a, this.giro), libre = Math.max(0, Math.abs(d) - (j.vr ? 0.5 : 0)); this.giro += Math.sign(d) * libre * (j.vr ? 0.15 : 1); const cam = Math.hypot(...(j.ejes || [0, 0])); if (cam > 0.2) this.giro += d * 0.06;   // la cadera sigue a la cabeza cuando giras de verdad
@@ -44,7 +48,7 @@ export class Cinturon {
     for (const m of j.m) {
       const o = this.arma(m), p = m.sosten.getWorldPosition(_w); if ((m.tira && m.tira.o !== o) || (m.apoya && m.apoya !== o)) { m.tira = m.apoya = null; }
       if (m.tira) { const t = m.tira, x = Math.max(0, Math.min(1, (o.grupo.worldToLocal(_v.copy(p)).z - t.z) / o.f.carrera)); o.jala = x; if (x > 0.95 && t.max <= 0.95) { J.vibrar(m, 0.5, 30); J.audio.efecto('vacio', p); } t.max = Math.max(t.max, x); if (o.tipo === 'escopeta' && t.max > 0.65 && x < 0.15) { t.max = 0; this.monta(o, m); } }
-      if (m.pieza && performance.now() - m.pieza.t > 350 && o && o.tipo === m.pieza.tipo && !(o.mcarg && o.lleno)) { const b = o.punto('boca', V()), q = m.pieza.malla.getWorldPosition(V()); if (b && b.distanceTo(q) < 0.085) { m.pieza.malla.removeFromParent(); m.pieza = null; if (o.mcarg) o.meteCargador(); J.audio.efecto('cargador', b); J.vibrar(m, 0.8, 50); J.vibrar(j.m[1 - m.i], 0.5, 40); if (o.mcarg && !o.recam) J.decir('Ahora jala la corredera'); } }
+      if (m.pieza && performance.now() - m.pieza.t > 350 && o?.tambor && o.balas < 6 && o.grupo.localToWorld(V(0, 0.044, -0.03)).distanceTo(m.pieza.malla.getWorldPosition(V())) < 0.1) { m.pieza.malla.removeFromParent(); m.pieza = null; this.bala(o, true); J.vibrar(m, 0.6, 40); } else if (m.pieza && performance.now() - m.pieza.t > 350 && o && !o.tambor && o.tipo === m.pieza.tipo && !(o.mcarg && o.lleno)) { const b = o.punto('boca', V()), q = m.pieza.malla.getWorldPosition(V()); if (b && b.distanceTo(q) < 0.085) { m.pieza.malla.removeFromParent(); m.pieza = null; if (o.mcarg) o.meteCargador(); J.audio.efecto('cargador', b); J.vibrar(m, 0.8, 50); J.vibrar(j.m[1 - m.i], 0.5, 40); if (o.mcarg && !o.recam) J.decir('Ahora jala la corredera'); } }
       // aviso en la mano al llegar a la pierna
       const cerca = j.vr && this.g.visible && !m.obj && ((this.obj && this.funda.getWorldPosition(_v).distanceTo(p) < 0.2) || this.bolsa.getWorldPosition(_v).distanceTo(p) < 0.19); if (cerca && !m.enPierna) J.vibrar(m, 0.25, 20); m.enPierna = cerca;
       // con las dos manos, el arma apunta hacia la mano de adelante

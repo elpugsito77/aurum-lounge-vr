@@ -42,7 +42,7 @@ function forma(tipo) {
     k.cil(0.0105, 0.0105, 0.05, 0xb3221f, 0, 0.008, 0); k.cil(0.0112, 0.0112, 0.016, ORO, 0, -0.022, 0);
     t.canon = [0, 0.06, -0.72]; t.cargEn = null; t.boca = [0, 0.02, -0.06]; t.toma = { corredera: [0, 0.036, -0.38], apoyo: [0, 0.036, -0.38] }; t.carrera = 0.09;
   }
-  if (tipo === 'revolver') { o.suave(0.028, 0.1, 0.042, 0.011, MADERA, 0, -0.018, 0.016, -0.32); o.suave(0.026, 0.05, 0.085, 0.006, ACERO, 0, 0.042, -0.035); o.cil(0.0225, 0.0225, 0.045, 0x6d737e, 0, 0.044, -0.042, Math.PI / 2, 0, 0, 12); for (let i = 0; i < 6; i++) o.cil(0.0045, 0.0045, 0.047, NEGRO, Math.cos(i * 1.047) * 0.0145, 0.044 + Math.sin(i * 1.047) * 0.0145, -0.042, Math.PI / 2, 0, 0, 8); o.cil(0.0095, 0.0095, 0.15, ACERO, 0, 0.056, -0.14, Math.PI / 2); o.suave(0.014, 0.018, 0.14, 0.004, ACERO, 0, 0.041, -0.135); o.caja(0.004, 0.012, 0.012, ORO, 0, 0.07, -0.205); o.caja(0.006, 0.022, 0.01, NEGRO, 0, 0.074, 0.014, -0.5); o.pon(new THREE.TorusGeometry(0.018, 0.003, 6, 16), ACERO, 0, 0.007, -0.032, 0, Math.PI / 2); o.caja(0.004, 0.018, 0.005, NEGRO, 0, 0.008, -0.03, 0.3); t.canon = [0, 0.056, -0.23]; }
+  if (tipo === 'revolver') { o.suave(0.028, 0.1, 0.042, 0.011, MADERA, 0, -0.018, 0.016, -0.32); o.suave(0.026, 0.05, 0.085, 0.006, ACERO, 0, 0.042, -0.035); { const T = t.corr; T.cil(0.0225, 0.0225, 0.045, 0x6d737e, 0, 0, 0, Math.PI / 2, 0, 0, 12); for (let i = 0; i < 6; i++) { T.cil(0.0052, 0.0052, 0.047, NEGRO, Math.cos(i * 1.047) * 0.0145, Math.sin(i * 1.047) * 0.0145, 0, Math.PI / 2, 0, 0, 8); T.cil(0.0035, 0.0035, 0.035, 0x3a3e46, Math.cos(i * 1.047 + 0.52) * 0.0215, Math.sin(i * 1.047 + 0.52) * 0.0215, -0.006, Math.PI / 2, 0, 0, 6); } } o.cil(0.0095, 0.0095, 0.15, ACERO, 0, 0.056, -0.14, Math.PI / 2); o.suave(0.014, 0.018, 0.14, 0.004, ACERO, 0, 0.041, -0.135); o.caja(0.004, 0.012, 0.012, ORO, 0, 0.07, -0.205); o.caja(0.006, 0.022, 0.01, NEGRO, 0, 0.074, 0.014, -0.5); o.pon(new THREE.TorusGeometry(0.018, 0.003, 6, 16), ACERO, 0, 0.007, -0.032, 0, Math.PI / 2); o.caja(0.004, 0.018, 0.005, NEGRO, 0, 0.008, -0.03, 0.3); t.canon = [0, 0.056, -0.23]; }
   if (tipo === 'uzi') {
     o.suave(0.032, 0.1, 0.046, 0.007, NEGRO, 0, -0.018, 0.01, -0.12); o.suave(0.042, 0.055, 0.26, 0.007, NEGRO, 0, 0.055, -0.05); o.cil(0.011, 0.011, 0.07, ACERO, 0, 0.052, -0.21, Math.PI / 2); o.suave(0.036, 0.05, 0.08, 0.01, 0x24272e, 0, 0.012, -0.13); for (const z of [0.06, -0.16]) o.caja(0.02, 0.018, 0.008, ACERO, 0, 0.09, z); o.caja(0.006, 0.006, 0.17, ACERO, 0.024, 0.035, 0.03); o.pon(new THREE.TorusGeometry(0.018, 0.003, 6, 16), NEGRO, 0, 0.006, -0.036, 0, Math.PI / 2); o.caja(0.004, 0.018, 0.005, ACERO, 0, 0.008, -0.034, 0.3);
     c.suave(0.016, 0.018, 0.02, 0.004, 0xb0b6c0, 0, 0.09, -0.06); c.caja(0.012, 0.004, 0.06, 0xb0b6c0, 0, 0.083, -0.06); k.suave(0.02, 0.2, 0.032, 0.004, 0x4b505b, 0, -0.045, 0); k.cil(0.005, 0.005, 0.022, ORO, 0, 0.058, 0, Math.PI / 2);
@@ -60,6 +60,7 @@ function forma(tipo) {
   return { o, ...t };
 }
 const cacheF = {}, _f = tipo => cacheF[tipo] ??= (() => { const x = forma(tipo), g = o => o.piezas.length ? o.geo() : null; return { ...x, g: x.o.geo(), corr: g(x.corr), carg: g(x.carg) }; })();
+const VAINA = new THREE.CylinderGeometry(0.0048, 0.0048, 0.05, 10).rotateX(Math.PI / 2), ORO_BALA = new THREE.MeshStandardMaterial({ color: 0xe0a83a, metalness: 0.5, roughness: 0.35 });
 export const esPieza = t => t.startsWith('cargador:');
 export function piezaMalla(tipo) { return new THREE.Mesh(_f(tipo).carg || _f('pistola').carg, metal); }   // un cargador (o cartucho) suelto
 export class Objeto {
@@ -67,6 +68,7 @@ export class Objeto {
     this.tipo = tipo; this.grupo = new THREE.Group(); this.eje = new THREE.Group(); this.grupo.add(this.eje); this.retro = 0; this.corr = 0; this.arma = false;
     if (esPieza(tipo)) { this.eje.add(piezaMalla(tipo.slice(9))); return; }
     const f = this.f = _f(tipo); this.arma = !!f.canon; this.filo = f.filo || null; const met = this.arma || tipo !== 'paraguas'; this.eje.add(new THREE.Mesh(f.g, met ? metal : new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 }))); this.canon = new THREE.Object3D(); if (f.canon) this.canon.position.set(...f.canon); this.eje.add(this.canon);
+    if (tipo === 'revolver') { this.tambor = [1, 1, 1, 1, 1, 1]; this.infinito = true; this.k = 0; this.gt = this.gv = 0; }
     this.lleno = true; this.recam = true; this.traba = false;   // cargador puesto, bala lista, corredera trabada atrás
     if (f.corr) this.eje.add(this.mcorr = new THREE.Mesh(f.corr, metal)); if (f.cargEn) { this.mcarg = new THREE.Mesh(f.carg, metal); this.mcarg.position.set(...f.cargEn.slice(0, 3)); this.mcarg.rotation.x = f.cargEn[3]; this.eje.add(this.mcarg); }
     if (tipo === 'mini') { const o = new Obra(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; o.cil(0.011, 0.011, 0.46, ACERO, Math.cos(a) * 0.036, Math.sin(a) * 0.036, -0.23, Math.PI / 2, 0, 0, 12); } for (const z of [-0.12, -0.42]) o.cil(0.052, 0.052, 0.022, NEGRO, 0, 0, z, Math.PI / 2, 0, 0, 24); this.tubos = o.malla(metal); this.tubos.position.set(0, 0.09, -0.32); this.eje.add(this.tubos); this.vg = 0; }
@@ -74,8 +76,14 @@ export class Objeto {
   }
   hoja(a, b) { const f = this.filo; this.eje.localToWorld(a.set(0, f[0], f[2] || -0.01)); this.eje.localToWorld(b.set(0, f[1], f[2] || -0.01)); }   // de dónde a dónde corta
   punto(n, v) { const q = this.f?.toma?.[n] || (n === 'boca' && (this.f.boca || this.f.cargEn)); return q ? this.grupo.localToWorld(v.set(q[0], q[1], q[2])) : null; }
-  get puede() { return !this.mcarg || (this.recam && !this.anim); }
-  gasta() { if (this.mcarg) { this.recam = this.lleno; this.traba = !this.lleno; } }   // con cargador nunca se acaban las balas
+  // el tambor del revólver: seis lugares; si no le quitas nada, nunca se acaban
+  get balas() { return this.tambor.reduce((a, b) => a + b, 0); }
+  quitaBala() { const i = this.tambor.lastIndexOf(1); if (i < 0) return false; this.tambor[i] = 0; this.infinito = false; return true; }
+  ponBala() { const i = this.tambor.indexOf(0); if (i < 0) return false; this.tambor[i] = 1; this.infinito = this.balas === 6; return true; }
+  gira() { this.k = Math.floor(Math.random() * 6); this.gv = 34; }
+  avanza() { if (this.tambor) { this.k = (this.k + 1) % 6; this.paso = 1.047; } }
+  get puede() { if (this.tambor) return !this.anim && this.gv < 2 && !!this.tambor[this.k]; return !this.mcarg || (this.recam && !this.anim); }
+  gasta() { if (this.tambor) { if (!this.infinito) this.tambor[this.k] = 0; this.avanza(); return; } if (this.mcarg) { this.recam = this.lleno; this.traba = !this.lleno; } }   // con cargador nunca se acaban las balas
   sacaCargador() { if (!this.mcarg || !this.lleno) return null; const p = this.mcarg.getWorldPosition(new THREE.Vector3()), q = this.mcarg.getWorldQuaternion(new THREE.Quaternion()); this.lleno = false; return { p, q }; }
   meteCargador() { this.lleno = true; this.entra = 1; }
   monta() { const tenia = this.recam; this.traba = false; if (this.mcarg) this.recam = this.lleno; return tenia; }
@@ -85,6 +93,7 @@ export class Objeto {
     if (this.jala == null) this.corr = Math.max(this.traba ? 1 : 0, this.corr - dt * 14); else this.corr = this.jala; let c = this.corr, baja = 0, ver = this.lleno;
     if (this.entra > 0) { this.entra = Math.max(0, this.entra - dt * 9); baja = this.entra * 0.03; }
     if (this.anim) { const a = this.anim, t = a.t += dt, s = (x, y) => Math.max(0, Math.min(1, (t - x) / (y - x))), pico = (x, y, z) => Math.min(s(x, y), 1 - s(y, z)); if (a.que === 'ver') { this.eje.rotation.set(Math.sin(t * 2.6) * 0.25, pico(0, 0.7, 1.5) * 1.25 - pico(1.3, 2, 2.7) * 1.1, pico(0.2, 0.9, 1.6) * 0.5); this.eje.position.z = pico(0, 1.3, 2.7) * 0.05; if (t > 2.7) this.anim = null; } else if (a.que === 'tajo') { const k = t < 0.1 ? -s(0, 0.1) * 0.45 : t < 0.22 ? -0.45 + s(0.1, 0.22) * 2.3 : 1.85 * (1 - s(0.22, 0.5)); this.eje.rotation.set(-k, 0, k * 0.5); if (t > 0.5) this.anim = null; } else { const k = Math.min(s(0, 0.2), 1 - s(1.25, 1.45)); this.eje.rotation.set(k * 0.35, 0, k * 0.45); if (!a.fuera && t > 0.25) { a.fuera = true; a.tira?.(); } if (this.mcarg) { ver = t < 0.25 || t > 0.55; baja = t > 0.55 ? (1 - s(0.55, 0.8)) * 0.14 : 0; } if (!a.dentro && t > 0.8) { a.dentro = true; this.lleno = true; a.suena?.('cargador'); } c = Math.max(c * (t < 0.95), pico(0.95, 1.1, 1.18)); if (!a.lista && t > 1.12) { a.lista = true; this.monta(); a.suena?.('corredera'); } if (t > 1.45) this.anim = null; } }
+    if (this.tambor) { this.gv *= Math.exp(-dt * 2.6); if (this.gv < 0.6) this.gv = 0; this.gt += this.gv * dt; if (this.paso > 0) { const x = Math.min(this.paso, dt * 12); this.paso -= x; this.gt += x; } this.mcorr.position.set(0, 0.044, -0.042); this.mcorr.rotation.z = this.gt; this.vainas ??= this.tambor.map((_, i) => { const v = new THREE.Mesh(VAINA, ORO_BALA); v.position.set(Math.cos(i * 1.047) * 0.0145, Math.sin(i * 1.047) * 0.0145, 0); this.mcorr.add(v); return v; }); this.vainas.forEach((v, i) => { v.visible = !!this.tambor[i]; }); return; }
     if (this.tipo === 'granada') { this.mcorr.visible = !this.mecha; return; }
     if (this.mcorr) this.mcorr.position.z = Math.max(c, this.mcarg && this.tipo === 'pistola' ? this.retro : 0) * this.f.carrera; if (this.mcarg) { this.mcarg.visible = ver; const e = this.f.cargEn; this.mcarg.position.set(e[0], e[1] - Math.cos(e[3]) * baja, e[2] - Math.sin(e[3]) * baja); }
   }

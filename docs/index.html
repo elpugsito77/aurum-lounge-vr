@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="mundo"></div><div id="rojo" aria-hidden="true"></div><div id="pista" aria-hidden="true"></div><div id="aviso" role="status"></div>
+<div id="mundo"></div><div id="mirilla" aria-hidden="true"></div><div id="rojo" aria-hidden="true"></div><div id="pista" aria-hidden="true"></div><div id="aviso" role="status"></div>
 <div id="barra"><button id="menu" type="button">Menú</button><button id="vr" type="button">Entrar en VR</button></div>
 <main id="inicio">
   <h1>Aurum Lounge</h1>
@@ -19,7 +19,7 @@
   <div class="dos"><button id="linea" type="button" data-jugar disabled>Sala pública</button><button id="privada" type="button" data-jugar disabled>Crear sala privada</button></div>
   <form id="entrar"><label for="codigo">Código de sala</label><div class="fila"><input id="codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-jugar disabled>Entrar</button></div></form>
   <p id="estado" role="status"></p>
-  <details><summary>Cómo se juega</summary><p><b>En los lentes:</b> palanca izquierda camina, derecha gira. Gatillo elige o dispara, lateral agarra. A brinca, Y abre el menú, B te levanta. Tu pistola va en la pierna derecha y los cargadores en la izquierda. Los trajes con poderes están en el menú.</p><p><b>En la compu:</b> WASD camina, arrastra para mirar, clic elige. Espacio brinca, Tab abre el menú, F te levanta, G agarra, T arranca, R recarga, 1 a 9 sacan objetos, C cambia la cámara, X usa el poder del traje.</p></details>
+  <details><summary>Cómo se juega</summary><p><b>En los lentes:</b> palanca izquierda camina, derecha gira. Gatillo elige o dispara, lateral agarra. A brinca, Y abre el menú, B te levanta. Con alguien agarrado, la palanca derecha lo gira. Con el revólver, B le quita una bala y tocar el tambor lo hace girar. Tu pistola va en la pierna derecha y los cargadores en la izquierda. Los trajes con poderes están en el menú.</p><p><b>En la compu:</b> WASD camina, el ratón mira, clic elige o dispara y clic derecho agarra. El puntero se esconde y mueve la mira; Esc lo suelta y un clic lo vuelve a tomar. Con la O se queda suelto y miras arrastrando. En las mesas y en el menú se suelta solo. Shift corre. Espacio brinca, Tab abre el menú, F te levanta, G agarra, T arranca, R recarga, 1 a 9 sacan objetos, C cambia la cámara, X usa el poder del traje, Q gira a quien tengas agarrado. Con el revólver: B quita una bala, R mete una y N gira el tambor.</p></details>
 </main>
 <details id="pmusica"><summary>Mi música</summary>
   <div id="spotify"></div>

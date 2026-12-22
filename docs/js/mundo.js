@@ -18,7 +18,7 @@ export class Lugar {
   puerta(x0, z0, x1, z1, a, en, texto) { this.puertas.push({ x0: x0 + this.off, x1: x1 + this.off, z0, z1, a, en }); if (texto) this.punto((x0 + x1) / 2, 1.3, (z0 + z1) / 2, 0.9, texto, () => J.ir(a, en), 6); }
   silla(x, y, z, a, texto = 'Sentarse', extra = {}) { const s = { x: x + this.off, y, z, a, ...extra }; this.sillas.push(s); this.punto(x, y + 0.25, z, 0.34, texto, () => J.sentarseEn(s), 3.5).silla = s; return s; }
   letrero(txt, w, h, x, y, z, ry = 0, o = {}) { const l = new Letrero(w, h, { px: 768 }); l.poner(txt, { fondo: null, color: '#f2cf7a', tam: 0.62, ...o }); l.mesh.position.set(x, y, z); l.mesh.rotation.y = ry; this.grupo.add(l.mesh); return l; }
-  cerrar() { if (this.o.piezas.length) this.grupo.add(this.fijo = this.o.malla(lam())); if (this.l.piezas.length) this.grupo.add(this.l.malla(luminoso({ toneMapped: false }))); if (this.r.piezas.length) this.grupo.add(this.r.malla(J.matOro)); if (this.sombras.length) this.grupo.add(manchas(this.sombras, 0.5)); this.grupo.updateMatrixWorld(true); this.grupo.traverse(n => { if (n.isMesh) { n.matrixAutoUpdate = !!n.userData.mueve; } }); delete this.o; delete this.l; delete this.r; return this; }
+  cerrar() { if (this.o.piezas.length) this.grupo.add(this.fijo = this.o.malla(lam())); if (this.l.piezas.length) this.grupo.add(this.luces = this.l.malla(luminoso({ toneMapped: false }))); if (this.r.piezas.length) this.grupo.add(this.r.malla(J.matOro)); if (this.sombras.length) this.grupo.add(manchas(this.sombras, 0.5)); this.grupo.updateMatrixWorld(true); this.grupo.traverse(n => { if (n.isMesh) { n.matrixAutoUpdate = !!n.userData.mueve; } }); delete this.o; delete this.l; delete this.r; return this; }
 }
 const cuarto = (L, x0, z0, x1, z1, h, muro, techo, huecos = []) => {   // paredes con huecos: [lado, desde, hasta, alto]
   const e = 0.2, W = x1 - x0, D = z1 - z0; if (techo != null) L.o.caja(W, 0.1, D, techo, (x0 + x1) / 2, h + 0.05, (z0 + z1) / 2);
@@ -135,7 +135,7 @@ export function ciudad() {
   for (const [x, z, a] of [[-4.6, 3.4, 0.9], [4.6, 3.4, -0.9 + Math.PI * 0], [-4.6, -3.4, Math.PI - 0.9], [4.6, -3.4, Math.PI + 0.9]]) { const ang = Math.atan2(x, z), c = Math.cos(ang), s = Math.sin(ang), P = (u, v) => [x + c * u + s * v, z - s * u + c * v]; const k = (w, h, d, u, y, v, rx = 0) => { const [px, pz] = P(u, v); o.caja(w, h, d, MADERA2, px, y, pz, 0, ang); }; k(1.7, 0.07, 0.45, 0, 0.46, 0); k(1.7, 0.4, 0.06, 0, 0.75, 0.24); for (const u of [-0.7, 0.7]) k(0.07, 0.46, 0.4, u, 0.23, 0); const g = [-0.4, 0.4].map(u => { const [px, pz] = P(u, 0); return L.silla(px, 0.48, pz, ang, 'Sentarse en la banca'); }); g[0].pareja = g[1]; g[1].pareja = g[0]; void a; }
   for (const [x, z] of [[-31.8, -18], [31.8, 6], [23.5, 23.2], [-23.5, -23.4]]) { o.cil(0.26, 0.24, 0.75, 0x2b5a3d, x, 0.38, z); L.choque(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 0.75); }
   ampliar(L, { edificio, lamT, lam, arbol, farol });
-  const osc = L.osc.geo(), ve = L.vent.geo(); L.grupo.add(new THREE.Mesh(osc, lam())); L.ventanas = new THREE.Mesh(ve, luminoso({ toneMapped: false })); L.grupo.add(L.ventanas); L.cerrar(); return L;
+  const osc = L.osc.geo(), ve = L.vent.geo(); L.grupo.add(L.oscuras = new THREE.Mesh(osc, lam())); L.ventanas = new THREE.Mesh(ve, luminoso({ toneMapped: false })); L.grupo.add(L.ventanas); L.cerrar(); return L;
 }
 
 // ---------- CAFÉ ----------

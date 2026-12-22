@@ -134,7 +134,7 @@ export class Casino {
   m_disparo(j, m) {
     const s = j.sala, a = j.objeto && OBJETOS[j.objeto], t = this.ahora(), v3 = v => Array.isArray(v) && v.length === 3 && v.every(x => Number.isFinite(x) && Math.abs(x) < 3000); if (!s || !a?.dano || j.muerto || !v3(m.o) || !v3(m.d) || !v3(m.p)) return;
     if (t < (j.sigTiro || 0)) return; j.sigTiro = t + a.cada * 0.7; j.armado = t; const o = { t: 'disparo', id: j.id, a: j.objeto, o: m.o, d: m.d, p: m.p }, pieza = Number.isInteger(m.k) && m.k >= 0 && m.k < 6 ? m.k : 1, dano = a.dano * (pieza === 0 ? 2.5 : 1);
-    if (m.n) { const b = this.npc(s, m.n); if (b && !b.cae) { b.vida -= dano; Object.assign(o, { n: m.n, k: pieza }); if (b.vida <= 0) { this.tumbar(s, m.n, b); o.cae = true; } } }
+    if (m.n) { const b = this.npc(s, m.n); if (b && !b.cae) { if (pieza === 0 || m.c === true) b.vida -= a.dano * 2.5; Object.assign(o, { n: m.n, k: pieza }); if (b.vida <= 0) { this.tumbar(s, m.n, b); o.cae = true; } } }
     else if (typeof m.j === 'string') { const q = s.jugadores.get(m.j); if (q && q !== j && !q.muerto && t - (q.armado || -1e9) < 60000) { q.vida = (q.vida ?? 100) - dano; q.golpe = t; Object.assign(o, { j: q.id, k: pieza }); this.a(q, { t: 'vida', v: Math.max(0, q.vida) }); if (q.vida <= 0) { this.muere(q, m.d.map(x => x * 4)); o.cae = true; } } }   // solo se le puede tirar a quien también anda armado
     s.todos(o, j);if (o.cae) this.a(j, { ...o, mio: true });
   }

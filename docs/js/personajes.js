@@ -111,10 +111,11 @@ function doblar(sup, inf, origen, destino, l1, l2, polo) {
 }
 const CARAS = { feliz: [0.066, 0, 'bocaFeliz'], seria: [0.062, 0.05, 'bocaSeria'], enojada: [0.052, 0.42, 'bocaTriste'], triste: [0.064, -0.4, 'bocaTriste'], susto: [0.082, -0.22, 'bocaO'], ko: [0.06, -0.1, 'bocaO'] };
 
+export const HUESOS_DE = [['cabeza'], ['torso'], ['supI', 'anteI', 'manoI', 'punoI'], ['supD', 'anteD', 'manoD', 'punoD'], ['musI', 'espI'], ['musD', 'espD']];
 export class Persona {
   // El origen está en la cadera. Mira hacia +Z. i = su mano izquierda (+X).
-  constructor(o, { clave } = {}) {
-    o = this.o = vestir(o); this.grupo = new THREE.Group(); let g = clave && cache.get(clave); if (!g) { g = geometria(o); if (clave) cache.set(clave, g); } this.propia = !clave;
+  constructor(o, { clave, geo } = {}) {
+    o = this.o = vestir(o); this.grupo = new THREE.Group(); let g = geo || (clave && cache.get(clave)); this.faltan = new Set(); if (!g) { g = geometria(o); if (clave) cache.set(clave, g); } this.propia = !clave && !geo;
     this.h = {}; const hs = HUESOS.map(n => { const b = new THREE.Bone(); b.name = n; this.h[n] = b; if (['parpados', 'cejaI', 'cejaD', 'bocaFeliz', 'bocaTriste', 'bocaO', 'bocaSeria'].includes(n)) this.h.cabeza.add(b); else this.grupo.add(b); return b; });
     this.esq = new THREE.Skeleton(hs, hs.map(() => new THREE.Matrix4())); this.malla = new THREE.SkinnedMesh(g, matPersona); this.malla.bind(this.esq, new THREE.Matrix4()); this.malla.boundingSphere = new THREE.Sphere(V(0, 0, 0), 1.35); this.grupo.add(this.malla); this.malla.userData.persona = this;
     this.k = o.mujer ? 0.92 : 1; this.h.cabeza.position.y = CABEZA; for (const n of ['bocaFeliz', 'bocaTriste', 'bocaO', 'bocaSeria']) this.h[n].position.set(0, -0.05, 0.1175);
@@ -132,8 +133,10 @@ export class Persona {
       mano.position.copy(f); if (this.giroMano[k]) mano.quaternion.copy(this.giroMano[k]); else mano.quaternion.copy(this.h['ante' + K].quaternion).multiply(GIRO);
       puno.position.copy(mano.position); puno.quaternion.copy(mano.quaternion); mano.scale.setScalar(this.puno[k] ? 0.0001 : 1); puno.scale.setScalar(this.puno[k] ? 1 : 0.0001);
       doblar(this.h['mus' + K], this.h['esp' + K], _o.set(s * 0.085, -0.04, 0), this.pie[k], MUSLO, ESPINILLA, _pb.set(s * 0.1, 0.3, 1));
-    }
+    } if (this.faltan.size) this.ocultar();
   }
+  ocultar() { for (const k of this.faltan) for (const n of HUESOS_DE[k]) this.h[n].scale.setScalar(0.0001); }   // lo que ya no tiene
+  completo() { this.faltan.clear(); for (const l of HUESOS_DE) for (const n of l) if (!n.startsWith('puno')) this.h[n].scale.setScalar(1); this.acomodar(); }
   caminar(dist, vel) {   // mueve los pies según lo avanzado
     if (this.sentado) return; const k = Math.min(1, vel / 1.1); this.paso += dist * 4.2; for (const [n, s, f] of [['i', 1, 0], ['d', -1, Math.PI]]) { const a = Math.sin(this.paso + f); this.pie[n].set(s * 0.09, -0.86 + Math.max(0, Math.cos(this.paso + f)) * 0.1 * k, a * 0.27 * k); if (!this.ocupada) this.manoMeta[n].set(s * 0.25, -0.02 + Math.abs(a) * 0.02 * k, 0.04 - a * 0.2 * k); }
   }
