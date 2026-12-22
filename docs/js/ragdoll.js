@@ -15,7 +15,7 @@ export class Ragdoll {
     this.p = [w(0.085, 0, 0), w(-0.085, 0, 0), w(ANCHO * k, HOMBRO, 0), w(-ANCHO * k, HOMBRO, 0), w(0, 0.54, 0), w(0, CABEZA, 0), de(h.supI, 0), de(h.anteI, 0), de(h.anteI, -ANTE), de(h.supD, 0), de(h.anteD, 0), de(h.anteD, -ANTE), de(h.musI, 0), de(h.espI, 0), de(h.espI, -ESPINILLA + 0.03), de(h.musD, 0), de(h.espD, 0), de(h.espD, -ESPINILLA + 0.03)];
     this.a = this.p.map(q => q.clone()); this.frente = new THREE.Vector3(0, 0, 1).transformDirection(M); this.inercia = this.frente.clone();
     const d = (i, j, r) => [i, j, r ?? this.p[i].distanceTo(this.p[j]), 1]; this.varillas = [d(CI, CD), d(HI, HD), d(CI, HI), d(CD, HD), d(CI, HD), d(CD, HI), d(HI, CU), d(HD, CU), d(CI, CU), d(CD, CU), d(CU, CA), [HI, CA, d(HI, CA)[2], 0.25], [HD, CA, d(HD, CA)[2], 0.25], d(BI, BI + 1, BRAZO), d(BI + 1, BI + 2, ANTE), d(BD, BD + 1, BRAZO), d(BD + 1, BD + 2, ANTE), d(PI, PI + 1, MUSLO), d(PI + 1, PI + 2, ESPINILLA - 0.03), d(PD, PD + 1, MUSLO), d(PD + 1, PD + 2, ESPINILLA - 0.03)];
-    this.pegadas = [null, null, true, true, true, true]; this.suelta = false; this.fijo = null; this.quieto = 0; this.golpes = 0; p.malla.frustumCulled = false; p.ragdoll = this;
+    this.pegadas = [null, null, true, true, true, true]; this.suelta = false; this.fijo = null; this.quieto = 0; this.golpes = 0; this.peso = 1; p.malla.frustumCulled = false; p.ragdoll = this;
   }
   empujar(v, pieza = 1, giro = 1) {   // v en m/s
     const dt = 1 / 72, zona = [[4, 5], [0, 1, 2, 3, 4], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17]][pieza]; for (let i = 0; i < N; i++) { const f = (zona.includes(i) ? 1.35 : 0.8) * dt; this.a[i].addScaledVector(v, -f); this.a[i].x -= (Math.random() - 0.5) * 1.6 * dt * giro; this.a[i].z -= (Math.random() - 0.5) * 1.6 * dt * giro; } this.quieto = 0;
@@ -24,7 +24,7 @@ export class Ragdoll {
   update(dt) {
     if (this.quieto > 1.2 && !this.fijo) return; const n = Math.max(1, Math.min(3, Math.round(dt * 72))), h = Math.min(dt / n, 1 / 50); let mov = 0;
     for (let s = 0; s < n; s++) {
-      for (let i = 0; i < N; i++) { const p = this.p[i], a = this.a[i]; _p.subVectors(p, a).multiplyScalar(0.992); const l = _p.length(); if (l > 0.35) _p.multiplyScalar(0.35 / l); mov = Math.max(mov, l); a.copy(p); p.add(_p); p.y -= 9.8 * h * h; }
+      for (let i = 0; i < N; i++) { const p = this.p[i], a = this.a[i]; _p.subVectors(p, a).multiplyScalar(this.peso ? 0.992 : 0.9992); const l = _p.length(); if (l > 0.35) _p.multiplyScalar(0.35 / l); mov = Math.max(mov, l); a.copy(p); p.add(_p); p.y -= 9.8 * h * h * this.peso; }
       if (this.fijo) for (const [i, v] of this.fijo) { this.p[i].copy(v); }
       for (let it = 0; it < 9; it++) {
         for (const [i, j, L, k] of this.varillas) { _p.subVectors(this.p[j], this.p[i]); const l = _p.length() || 1e-5; _p.multiplyScalar((l - L) / l * 0.5 * k); this.p[i].add(_p); this.p[j].sub(_p); }
