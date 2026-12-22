@@ -138,7 +138,7 @@ export class Persona {
   ocultar() { for (const k of this.faltan) for (const n of HUESOS_DE[k]) this.h[n].scale.setScalar(0.0001); }   // lo que ya no tiene
   completo() { this.faltan.clear(); for (const l of HUESOS_DE) for (const n of l) if (!n.startsWith('puno')) this.h[n].scale.setScalar(1); this.acomodar(); }
   caminar(dist, vel) {   // mueve los pies según lo avanzado
-    if (this.sentado) return; const k = Math.min(1, vel / 1.1); this.paso += dist * 4.2; for (const [n, s, f] of [['i', 1, 0], ['d', -1, Math.PI]]) { const a = Math.sin(this.paso + f); this.pie[n].set(s * 0.09, -0.86 + Math.max(0, Math.cos(this.paso + f)) * 0.1 * k, a * 0.27 * k); if (!this.ocupada) this.manoMeta[n].set(s * 0.25, -0.02 + Math.abs(a) * 0.02 * k, 0.04 - a * 0.2 * k); }
+    if (this.sentado) return; const k = Math.min(1, vel / 1.1); this.paso += dist * (vel > 2 ? 3.2 : 4.2); if (this.lejos) return; for (const [n, s, f] of [['i', 1, 0], ['d', -1, Math.PI]]) { const a = Math.sin(this.paso + f); this.pie[n].set(s * 0.09, -0.86 + Math.max(0, Math.cos(this.paso + f)) * 0.1 * k, a * 0.27 * k); if (!this.ocupada) this.manoMeta[n].set(s * 0.25, -0.02 + Math.abs(a) * 0.02 * k, 0.04 - a * 0.2 * k); }
   }
   vivir(t, dt, objetivo) {   // respira, parpadea y voltea a verte
     const f = t + this.fase, r = Math.sin(f * 1.6), k = 1 - Math.exp(-dt * 4), kb = 1 - Math.exp(-dt * 9); this.h.torso.scale.set(1 + r * 0.006, 1, 1 + r * 0.014); let ry = Math.sin(f * 0.37) * 0.22, rx = Math.sin(f * 0.51) * 0.05;

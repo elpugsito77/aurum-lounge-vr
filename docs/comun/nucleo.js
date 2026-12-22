@@ -129,7 +129,7 @@ export class Casino {
 
   // ---------- ciudad: objetos, disparos, bots y carros ----------
   // Cada bot tiene vida, puede seguir a alguien o estar agarrado. Cómo cae y qué dice lo dibuja cada quien.
-  npc(s, n) { if (typeof n !== 'string' || !/^[a-z]{2,10}[0-9]{0,3}$/.test(n)) return null; let b = s.npcs.get(n); if (!b) { if (s.npcs.size >= 120) return null; s.npcs.set(n, b = { vida: 100, cae: 0, sigue: null, mano: null }); } return b; }
+  npc(s, n) { if (typeof n !== 'string' || !/^[a-z]{2,10}[0-9]{0,3}$/.test(n)) return null; let b = s.npcs.get(n); if (!b) { if (s.npcs.size >= 400) return null; s.npcs.set(n, b = { vida: 100, cae: 0, sigue: null, mano: null }); } return b; }
   m_objeto(j, m) { if (!j.sala || !(m.o === null || Object.hasOwn(OBJETOS, m.o))) return; j.objeto = m.o; if (m.o && OBJETOS[m.o].dano) j.armado = this.ahora(); j.sala.todos({ t: 'objeto', id: j.id, o: m.o }, j); }
   m_disparo(j, m) {
     const s = j.sala, a = j.objeto && OBJETOS[j.objeto], t = this.ahora(), v3 = v => Array.isArray(v) && v.length === 3 && v.every(x => Number.isFinite(x) && Math.abs(x) < 3000); if (!s || !a?.dano || j.muerto || !v3(m.o) || !v3(m.d) || !v3(m.p)) return;
